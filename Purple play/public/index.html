@@ -26,17 +26,9 @@
         input::placeholder { color: #514966; }
         button { padding: 0 35px; background: linear-gradient(135deg, #9333ea, #6b21a8); color: var(--text-main); border: none; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 16px; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(147, 51, 234, 0.4); }
         button:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(147, 51, 234, 0.6); background: linear-gradient(135deg, #a855f7, #7e22ce); }
-        #loader { display: none; color: #c084fc; font-weight: bold; margin: 20px 0; font-size: 1.1rem; }
-        #player-container { display: none; margin-top: 35px; background: #000; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.05); overflow: hidden; box-shadow: 0 25px 55px rgba(0,0,0,0.8); }
-        video { width: 100%; display: block; max-height: 480px; }
+        #player-container { display: none; margin-top: 35px; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; background: #000; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 25px 55px rgba(0,0,0,0.8); }
+        iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
         .footer { margin-top: 35px; font-size: 0.8rem; color: #433c54; letter-spacing: 1px; }
-        @media (max-width: 600px) {
-            .wrapper { padding: 30px 20px; }
-            h1 { font-size: 2rem; }
-            .search-box { flex-direction: column; background: transparent; border: none; padding: 0; }
-            input { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 14px; margin-bottom: 12px; padding: 18px; }
-            button { padding: 18px; border-radius: 14px; }
-        }
     </style>
 </head>
 <body>
@@ -45,18 +37,14 @@
 
     <div class="wrapper">
         <h1>PURPLE<span>•</span>PLAY</h1>
-        <p>Просмотр видео без лагов и ограничений</p>
+        <p>Просмотр любых видео без лагов и ограничений</p>
         
         <div class="search-box">
-            <input type="text" id="ytLink" placeholder="Вставьте ссылку на YouTube...">
+            <input type="text" id="ytLink" placeholder="Вставьте любую ссылку на YouTube видео...">
             <button onclick="loadVideo()">Смотреть</button>
         </div>
 
-        <div id="loader">🌐 Подключение к серверу...</div>
-        
-        <div id="player-container">
-            <video id="cloudPlayer" controls autoplay></video>
-        </div>
+        <div id="player-container"></div>
     </div>
 
     <div class="footer">PURPLEPLAY LABS</div>
@@ -122,28 +110,30 @@
         initBackground();
         animateBackground();
 
+        function extractVideoId(url) {
+            url = url.trim();
+            if (url.length === 11 && !url.includes('/') && !url.includes('?') && !url.includes('.')) {
+                return url;
+            }
+            const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(mbed)?)\/|shorts\/|watch\?(?:.*&)?v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            const match = url.match(regex);
+            return match ? match[1] : null;
+        }
+
         function loadVideo() {
-            const link = document.getElementById('ytLink').value.trim();
-            if (!link) return alert('Вставьте ссылку!');
+            const inputValue = document.getElementById('ytLink').value;
+            const id = extractVideoId(inputValue);
 
-            const loader = document.getElementById('loader');
-            const container = document.getElementById('player-container');
-            const player = document.getElementById('cloudPlayer');
-
-            loader.style.display = 'block';
-            container.style.display = 'none';
-
-            player.src = '/api/stream?url=' + encodeURIComponent(link);
-
-            player.oncanplay = () => {
-                loader.style.display = 'none';
+            if (id) {
+                const container = document.getElementById('player-container');
+                // Используем прямое стабильное зеркало без обращения к бэкенду
+                container.innerHTML = '<iframe src="https://tux.digital' + id + '?dark_mode=true&autoplay=1" allowfullscreen></iframe>';
                 container.style.display = 'block';
-            };
-
-            player.onerror = () => {
-                loader.style.display = 'none';
-                alert('Ошибка загрузки видео.');
-            };
+                
+                setTimeout(() => { container.scrollIntoView({ behavior: 'smooth' }); }, 100);
+            } else {
+                alert('Пожалуйста, вставьте корректную ссылку на видео.');
+            }
         }
     </script>
 </body>
